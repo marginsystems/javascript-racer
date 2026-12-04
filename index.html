@@ -1,18 +1,241 @@
-<!DOCTYPE html> 
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <title>Javascript Racer</title>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-</head> 
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>JavaScript Racer — Arcade Edition</title>
+  <link href="arcade.css" rel="stylesheet" type="text/css" />
+</head>
+<body class="in-menu">
+  <div id="stage">
+    <canvas id="canvas">Sorry, your browser does not support HTML5 Canvas.</canvas>
+    <div id="impact-flash" aria-hidden="true"></div>
 
-<body> 
+    <!-- Floating Arcade HUD -->
+    <header id="hud" aria-label="Race HUD">
+      <div class="hud-group hud-race-only">
+        <div class="hud-pill" id="current_lap_time">
+          <span class="hud-label">Lap</span>
+          <span class="hud-val" id="current_lap_time_value">0.0s</span>
+        </div>
+        <div class="hud-pill" id="fast_lap_time">
+          <span class="hud-label">Best</span>
+          <span class="hud-val" id="fast_lap_time_value">--.-</span>
+        </div>
+        <div class="hud-pill is-hidden" id="last_lap_time">
+          <span class="hud-label">Last</span>
+          <span class="hud-val" id="last_lap_time_value">--.-</span>
+        </div>
+      </div>
 
-  <ul>
-    <li><a href='v1.straight.html'>Version 1 - Straight</a></li>
-    <li><a href='v2.curves.html'>Version 2 - Curves</a></li>
-    <li><a href='v3.hills.html'>Version 3 - Hills</a></li>
-    <li><a href='v4.final.html'>Version 4 - Final</a></li>
-  </ul>
+      <div class="hud-group">
+        <div class="hud-pill speed-pill hud-race-only" id="speed">
+          <div class="speed-row">
+            <span class="gear-badge" id="gear_value">G1</span>
+            <span class="hud-val" id="speed_value">0</span>
+            <span class="speed-unit">MPH</span>
+          </div>
+          <div class="rpm-track"><div class="rpm-fill" id="rpm_fill"></div></div>
+        </div>
 
-</body> 
+        <button class="hud-btn" id="btn-sfx" type="button" aria-label="Toggle sound effects" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+
+        <button class="hud-btn" id="btn-music" type="button" aria-label="Toggle music" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </button>
+
+        <button class="hud-btn hud-race-only" id="btn-pause" type="button" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="9" y1="6" x2="9" y2="18"></line>
+            <line x1="15" y1="6" x2="15" y2="18"></line>
+          </svg>
+        </button>
+
+        <button class="hud-btn" id="btn-settings" type="button" aria-label="Open settings menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Lap & Record Toast -->
+    <div id="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- Optional FPS Counter -->
+    <div id="fps-wrap" aria-hidden="true"></div>
+
+    <!-- Title / Start Overlay -->
+    <section class="overlay" id="menu-overlay" aria-label="Start Menu">
+      <div class="menu-card">
+        <div class="brand-kicker">OutRun Pseudo-3D · Arcade Edition</div>
+        <h1 class="menu-title">JAVASCRIPT RACER</h1>
+        <p class="menu-sub">Weave through coastal traffic and chase the fastest lap.</p>
+
+        <div class="track-picker" role="group" aria-label="Choose track">
+          <button class="track-btn active" type="button" data-track="final">Full Course</button>
+          <button class="track-btn" type="button" data-track="hills">Hills</button>
+          <button class="track-btn" type="button" data-track="curves">S-Curves</button>
+          <button class="track-btn" type="button" data-track="straight">Drag Strip</button>
+        </div>
+
+        <div class="menu-best">
+          <span>Best Lap · <span id="menu-track-name">Full Course</span></span>
+          <strong id="menu-best-val">No lap yet</strong>
+        </div>
+
+        <button class="btn-primary" id="btn-start" type="button">Start Race</button>
+        <button class="btn-secondary" id="btn-menu-settings" type="button">Settings &amp; Track Physics</button>
+
+        <div class="controls-hint">
+          <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Drive</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>M</kbd> Mute</span>
+        </div>
+
+        <div class="credit-line">Original engine by Jake Gordon (MIT) · Arcade Edition fork</div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section class="overlay hidden" id="pause-overlay" aria-label="Paused">
+      <div class="menu-card">
+        <div class="brand-kicker">Race Paused</div>
+        <h2 class="menu-title">PAUSED</h2>
+        <button class="btn-primary" id="btn-resume" type="button">Resume Race</button>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-restart" type="button">Restart Lap</button>
+          <button class="btn-secondary" id="btn-pause-settings" type="button">Settings</button>
+        </div>
+        <button class="btn-secondary" id="btn-main-menu" type="button">Back to Title</button>
+      </div>
+    </section>
+
+    <!-- Slide-out Settings Drawer -->
+    <div id="drawer-backdrop"></div>
+    <aside id="settings-drawer" aria-label="Game Settings">
+      <div class="drawer-head">
+        <h2>Settings</h2>
+        <button class="hud-btn" id="btn-drawer-close" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="field">
+          <label class="field-top" for="opt-track"><span>Track</span></label>
+          <select id="opt-track">
+            <option value="final">Full Course (Classic v4)</option>
+            <option value="hills">Rolling Hills</option>
+            <option value="curves">S-Curves</option>
+            <option value="straight">Drag Strip</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-quality"><span>Resolution</span></label>
+          <select id="opt-quality">
+            <option value="auto">Auto (Fit Viewport)</option>
+            <option value="fine">Fine (900p)</option>
+            <option value="high">High (720p)</option>
+            <option value="medium">Medium (480p)</option>
+            <option value="low">Low (360p)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-lanes"><span>Lanes</span></label>
+          <select id="opt-lanes">
+            <option value="1">1 Lane</option>
+            <option value="2">2 Lanes</option>
+            <option value="3" selected>3 Lanes</option>
+            <option value="4">4 Lanes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-roadWidth"><span>Road Width</span><span class="field-val" id="val-roadWidth">2000</span></label>
+          <input id="opt-roadWidth" type="range" min="500" max="3000" step="50" value="2000" />
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-cameraHeight"><span>Camera Height</span><span class="field-val" id="val-cameraHeight">1000</span></label>
+          <input id="opt-cameraHeight" type="range" min="500" max="5000" step="50" value="1000" />
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-drawDistance"><span>Draw Distance</span><span class="field-val" id="val-drawDistance">300</span></label>
+          <input id="opt-drawDistance" type="range" min="100" max="500" step="10" value="300" />
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-fieldOfView"><span>Field of View</span><span class="field-val" id="val-fieldOfView">100°</span></label>
+          <input id="opt-fieldOfView" type="range" min="80" max="140" step="2" value="100" />
+        </div>
+
+        <div class="field">
+          <label class="field-top" for="opt-fogDensity"><span>Fog Density</span><span class="field-val" id="val-fogDensity">5</span></label>
+          <input id="opt-fogDensity" type="range" min="0" max="50" step="1" value="5" />
+        </div>
+
+        <label class="toggle-row" for="opt-sfx">
+          <span>Engine &amp; Crash SFX</span>
+          <input id="opt-sfx" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row" for="opt-music">
+          <span>Arcade Music Track</span>
+          <input id="opt-music" type="checkbox" checked />
+        </label>
+
+        <label class="toggle-row" for="opt-fps">
+          <span>Show FPS Meter</span>
+          <input id="opt-fps" type="checkbox" />
+        </label>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn-secondary" id="btn-reset-defaults" type="button">Reset Defaults</button>
+        <div class="credit-line">Original by Jake Gordon (MIT)</div>
+      </div>
+    </aside>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="touch-controls" aria-label="Touch controls">
+      <div class="touch-pad">
+        <button class="touch-btn" id="touch-left" type="button" aria-label="Steer left">◀</button>
+        <button class="touch-btn" id="touch-right" type="button" aria-label="Steer right">▶</button>
+      </div>
+      <div class="touch-pad">
+        <button class="touch-btn" id="touch-brake" type="button" aria-label="Brake">BRK</button>
+        <button class="touch-btn is-gas" id="touch-gas" type="button" aria-label="Accelerate">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="music" preload="none">
+    <source src="music/racer.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script src="stats.js"></script>
+  <script src="common.js"></script>
+  <script src="audio.js"></script>
+  <script src="racer.js"></script>
+</body>
 </html>

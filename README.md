@@ -1,5 +1,22 @@
-Javascript Pseudo 3D Racer
-==========================
+Javascript Pseudo 3D Racer — Arcade Edition (Fork)
+===================================================
+
+A full-screen modernized fork of [Jake Gordon's classic JavaScript Racer](https://github.com/jakesgordon/javascript-racer) (MIT License), maintained by [Margin Systems](https://github.com/marginsystems) for [Open Web Arcade](https://openwebarcade.com/games/javascript-racer).
+
+### What's added in this Arcade Edition fork (`index.html`, `racer.js`, `audio.js`, `arcade.css`)
+- **Full-viewport widescreen canvas** (`100vw × 100dvh`) with responsive resolution scaling and authentic road/sprite proportions across desktop & mobile
+- **Arcade Start Menu & Live Attract Mode** with built-in instant track switching (`Full Course`, `Rolling Hills`, `S-Curves`, `Drag Strip`)
+- **Floating OutRun HUD & Slide-Out Settings Drawer** (tucking all road/camera/FOV/fog/FPS controls cleanly behind a hamburger menu)
+- **Procedural Web Audio SFX synthesizer** (`audio.js`, 100% original MIT code): 5-speed gearbox engine rev, off-road gravel rumble, tire screech, crash thud/crunch, near-miss whoosh, and fastest-lap fanfare
+- **Collision & driving feedback**: camera screen-shake, impact vignette flash, bumper spark burst, off-road turf/dirt particles, and top-speed edge wind lines
+- **Controls & High Scores**: WASD + Arrow keys, `P`/`Esc` pause, `R` restart, `M` mute, multi-touch mobile controls, per-track personal bests, and native `window.OWA.score()` leaderboard support
+
+The original tutorial pages (`v1.straight.html`–`v4.final.html`) and MIT `LICENSE` remain untouched.
+
+---
+
+Javascript Pseudo 3D Racer (Original README)
+============================================
 
 An Outrun-style pseudo-3d racing game in HTML5 and Javascript
 
