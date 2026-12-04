@@ -1,7 +1,12 @@
 Javascript Pseudo 3D Racer — Arcade Edition (Fork)
 ===================================================
 
-A full-screen modernized fork of [Jake Gordon's classic JavaScript Racer](https://github.com/jakesgordon/javascript-racer) (MIT License), maintained by [Margin Systems](https://github.com/marginsystems) for [Open Web Arcade](https://openwebarcade.com/games/javascript-racer).
+A full-screen restored Arcade Edition fork of [Jake Gordon's classic 2012 JavaScript Racer](https://github.com/jakesgordon/javascript-racer) (MIT License), restored in **December 2026** by [Margin Systems](https://github.com/marginsystems) with **Google Gemini 4 Neon** for [Open Web Arcade](https://openwebarcade.com/games/javascript-racer).
+
+### History & Restoration Lore
+Nearly fifteen years ago, in 2012, Jake Gordon built JavaScript Racer in plain HTML5 Canvas as a four-part tutorial on classic OutRun-style pseudo-3D road projection. In his original `FUTURE` notes below, he left a wishlist of everything needed to turn the tech demo into a finished arcade game: full-screen mode, car sound effects, high-speed crashes, screen shake, dirt particles, HUD celebrations, and multiple stages.
+
+In **December 2026**, as the debut entry in Open Web Arcade's classic restoration series, Margin Systems and **Google Gemini 4 Neon** picked up that wishlist and transformed the frozen 2012 demo into a modern, zero-dependency Arcade Edition while preserving Jake's original tutorial pages (`v1.straight.html`–`v4.final.html`) and MIT `LICENSE`.
 
 ### What's added in this Arcade Edition fork (`index.html`, `racer.js`, `audio.js`, `arcade.css`)
 - **Full-viewport widescreen canvas** (`100vw × 100dvh`) with responsive resolution scaling and authentic road/sprite proportions across desktop & mobile
