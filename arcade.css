@@ -127,7 +127,8 @@ html, body {
 }
 
 body.in-menu #hud,
-body.in-menu #dash {
+body.in-menu #dash,
+body.in-menu #minimap-box {
   opacity: 0;
   pointer-events: none;
 }
@@ -340,11 +341,59 @@ body.in-menu #dash {
   box-shadow: inset 1px 1px 0 #ffb3ae;
 }
 
+/* Bottom-Left 16-Bit Pixel Track Minimap */
+#minimap-box {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 10;
+  display: grid;
+  gap: 5px;
+  padding: 7px 8px 8px;
+  background: rgba(10, 15, 30, 0.94);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    4px 4px 0 rgba(0, 0, 0, 0.78);
+  pointer-events: none;
+}
+
+.mm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
+  text-shadow: 1px 1px 0 #000000;
+}
+
+.mm-title {
+  color: var(--cyan);
+}
+
+#mm-pct {
+  color: var(--yellow);
+  font-variant-numeric: tabular-nums;
+}
+
+#minimap {
+  display: block;
+  width: 112px;
+  height: 112px;
+  background: #060913;
+  border: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 #1c2645;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 /* Optional FPS Counter */
 #fps-wrap {
   position: absolute;
   left: 14px;
-  bottom: 14px;
+  bottom: 168px;
   z-index: 9;
   display: none;
   border: 3px solid #000000;
@@ -814,7 +863,8 @@ body.in-menu #dash {
 body.touch-ui:not(.in-menu) #touch-controls {
   display: flex;
 }
-body.touch-ui:not(.in-menu) #dash {
+body.touch-ui:not(.in-menu) #dash,
+body.touch-ui:not(.in-menu) #minimap-box {
   bottom: calc(92px + env(safe-area-inset-bottom));
 }
 
@@ -880,6 +930,15 @@ body.touch-ui:not(.in-menu) #dash {
     padding: 8px 10px;
     right: 10px;
     bottom: 10px;
+  }
+  #minimap-box {
+    left: 10px;
+    bottom: 10px;
+    padding: 5px 6px 6px;
+  }
+  #minimap {
+    width: 84px;
+    height: 84px;
   }
   #speed_value {
     font-size: 18px;

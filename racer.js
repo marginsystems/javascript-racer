@@ -135,8 +135,12 @@
   var elFpsWrap = document.getElementById("fps-wrap");
   var elSfxBtn = document.getElementById("btn-sfx");
   var elMusicBtn = document.getElementById("btn-music");
+  var elMinimap = document.getElementById("minimap");
+  var mmCtx = elMinimap ? elMinimap.getContext("2d") : null;
+  var elMmPct = document.getElementById("mm-pct");
+  var minimapPts = [];
 
-  var hudCache = { speed: null, gear: null, lap: null, last: null, fast: null };
+  var hudCache = { speed: null, gear: null, lap: null, last: null, fast: null, pct: null };
 
   //=========================================================================
   // STORAGE & HELPERS
@@ -164,7 +168,7 @@
   }
 
   function bestKey(track) {
-    return "jsracer:best:" + track;
+    return "jsracer:sprint:best:" + track;
   }
 
   function getBestLap(track) {
@@ -543,12 +547,10 @@
     addRoad(num, num, num, -ROAD.CURVE.EASY, h / 2);
     addRoad(num, num, num, 0, 0);
   }
-  function addSCurves() {
-    addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, -ROAD.CURVE.EASY, ROAD.HILL.NONE);
-    addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.CURVE.MEDIUM, ROAD.HILL.MEDIUM);
-    addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.CURVE.EASY, -ROAD.HILL.LOW);
-    addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, -ROAD.CURVE.EASY, ROAD.HILL.MEDIUM);
-    addRoad(ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, ROAD.LENGTH.MEDIUM, -ROAD.CURVE.MEDIUM, -ROAD.HILL.MEDIUM);
+  function addShortSCurves() {
+    addRoad(35, 35, 35, -ROAD.CURVE.EASY, ROAD.HILL.NONE);
+    addRoad(35, 35, 35, ROAD.CURVE.MEDIUM, ROAD.HILL.LOW);
+    addRoad(35, 35, 35, -ROAD.CURVE.MEDIUM, -ROAD.HILL.LOW);
   }
   function addBumps() {
     addRoad(10, 10, 10, 0, 5);
@@ -561,7 +563,7 @@
     addRoad(10, 10, 10, 0, -2);
   }
   function addDownhillToEnd(num) {
-    num = num || 200;
+    num = num || 85;
     addRoad(num, num, num, -ROAD.CURVE.EASY, -lastY() / segmentLength);
   }
 
@@ -590,7 +592,8 @@
       addSprite(n, SPRITES.PALM_TREE, 1 + Math.random() * 2);
     }
 
-    for (n = 250; n < Math.min(1000, len); n += 5) {
+    var midEnd = Math.min(Math.floor(len * 0.55), len - 40);
+    for (n = 220; n < midEnd; n += 5) {
       addSprite(n, SPRITES.COLUMN, 1.1);
       addSprite(n + Util.randomInt(0, 5), SPRITES.TREE1, -1 - Math.random() * 2);
       addSprite(n + Util.randomInt(0, 5), SPRITES.TREE2, -1 - Math.random() * 2);
@@ -601,13 +604,13 @@
     }
 
     var side, sprite, offset;
-    for (n = 1000; n < len - 50; n += 100) {
+    for (n = Math.max(400, midEnd); n < len - 50; n += 85) {
       side = Util.randomChoice([1, -1]);
-      addSprite(n + Util.randomInt(0, 50), Util.randomChoice(SPRITES.BILLBOARDS), -side);
-      for (i = 0; i < 20; i++) {
+      addSprite(n + Util.randomInt(0, 40), Util.randomChoice(SPRITES.BILLBOARDS), -side);
+      for (i = 0; i < 16; i++) {
         sprite = Util.randomChoice(SPRITES.PLANTS);
         offset = side * (1.5 + Math.random());
-        addSprite(n + Util.randomInt(0, 50), sprite, offset);
+        addSprite(n + Util.randomInt(0, 45), sprite, offset);
       }
     }
   }
@@ -626,54 +629,150 @@
     }
   }
 
+  function buildMinimap() {
+    minimapPts = [];
+    if (!segments.length || !elMinimap) return;
+    var stepN = Math.max(4, Math.floor(segments.length / 180));
+    var raw = [];
+    var x = 0;
+    var y = 0;
+    var angle = 0;
+    for (var i = 0; i < segments.length; i += stepN) {
+      var seg = segments[i];
+      angle += seg.curve * 0.0042 * stepN;
+      x += Math.sin(angle);
+      y -= Math.cos(angle);
+      raw.push({ x: x, y: y, idx: i });
+    }
+    if (!raw.length) return;
+    var minX = raw[0].x, maxX = raw[0].x, minY = raw[0].y, maxY = raw[0].y;
+    for (var j = 1; j < raw.length; j++) {
+      if (raw[j].x < minX) minX = raw[j].x;
+      if (raw[j].x > maxX) maxX = raw[j].x;
+      if (raw[j].y < minY) minY = raw[j].y;
+      if (raw[j].y > maxY) maxY = raw[j].y;
+    }
+    var pad = 13;
+    var w = elMinimap.width - pad * 2;
+    var h = elMinimap.height - pad * 2;
+    var spanX = Math.max(1, maxX - minX);
+    var spanY = Math.max(1, maxY - minY);
+    var scale = Math.min(w / spanX, h / spanY);
+    var offX = pad + (w - spanX * scale) / 2;
+    var offY = pad + (h - spanY * scale) / 2;
+    for (var k = 0; k < raw.length; k++) {
+      minimapPts.push({
+        x: Math.round(offX + (raw[k].x - minX) * scale),
+        y: Math.round(offY + (raw[k].y - minY) * scale),
+        t: raw[k].idx / segments.length,
+      });
+    }
+  }
+
+  function renderMinimap() {
+    if (!mmCtx || !elMinimap || !minimapPts.length || !trackLength) return;
+    var w = elMinimap.width;
+    var h = elMinimap.height;
+    var progress = Math.max(0, Math.min(0.999, position / trackLength));
+    var pctText = Math.floor(progress * 100) + "%";
+    setHudText("pct", elMmPct, pctText);
+
+    mmCtx.clearRect(0, 0, w, h);
+
+    // Subtle arcade radar grid
+    mmCtx.fillStyle = "#111a33";
+    for (var gx = 16; gx < w; gx += 16) mmCtx.fillRect(gx, 0, 1, h);
+    for (var gy = 16; gy < h; gy += 16) mmCtx.fillRect(0, gy, w, 1);
+
+    // Full course dark outline + unvisited road
+    mmCtx.lineCap = "square";
+    mmCtx.lineJoin = "miter";
+    mmCtx.beginPath();
+    mmCtx.moveTo(minimapPts[0].x, minimapPts[0].y);
+    for (var i = 1; i < minimapPts.length; i++) mmCtx.lineTo(minimapPts[i].x, minimapPts[i].y);
+    mmCtx.strokeStyle = "#000000";
+    mmCtx.lineWidth = 6;
+    mmCtx.stroke();
+    mmCtx.strokeStyle = "#4d6094";
+    mmCtx.lineWidth = 3;
+    mmCtx.stroke();
+
+    // Completed lap segment in OutRun cyan
+    var curIdx = Math.min(minimapPts.length - 1, Math.floor(progress * (minimapPts.length - 1)));
+    if (curIdx > 0) {
+      mmCtx.beginPath();
+      mmCtx.moveTo(minimapPts[0].x, minimapPts[0].y);
+      for (var j = 1; j <= curIdx; j++) mmCtx.lineTo(minimapPts[j].x, minimapPts[j].y);
+      mmCtx.strokeStyle = "#48e5ff";
+      mmCtx.lineWidth = 3;
+      mmCtx.stroke();
+    }
+
+    // Start / Finish checkered marker at end of lap
+    var fin = minimapPts[minimapPts.length - 1];
+    mmCtx.fillStyle = "#000000";
+    mmCtx.fillRect(fin.x - 5, fin.y - 5, 10, 10);
+    mmCtx.fillStyle = "#ffffff";
+    mmCtx.fillRect(fin.x - 4, fin.y - 4, 4, 4);
+    mmCtx.fillRect(fin.x, fin.y, 4, 4);
+    mmCtx.fillStyle = "#e52521";
+    mmCtx.fillRect(fin.x, fin.y - 4, 4, 4);
+    mmCtx.fillRect(fin.x - 4, fin.y, 4, 4);
+
+    // Live player pixel dot
+    var pt = minimapPts[curIdx];
+    mmCtx.fillStyle = "#000000";
+    mmCtx.fillRect(pt.x - 5, pt.y - 5, 10, 10);
+    mmCtx.fillStyle = "#e52521";
+    mmCtx.fillRect(pt.x - 4, pt.y - 4, 8, 8);
+    mmCtx.fillStyle = "#ffe135";
+    mmCtx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+  }
+
   function resetRoad() {
     segments = [];
-    var carCount = 200;
+    var carCount = 88;
 
     if (currentTrack === "straight") {
-      for (var s = 0; s < 5; s++) addStraight(ROAD.LENGTH.LONG);
-      carCount = 60;
+      // ~1,350 segments (~24-30s high-speed sprint)
+      for (var s = 0; s < 3; s++) addStraight(150);
+      carCount = 38;
     } else if (currentTrack === "curves") {
+      // ~1,635 segments (~32-40s sweeping bends)
       addStraight(ROAD.LENGTH.SHORT);
-      addSCurves();
-      addCurve(ROAD.LENGTH.LONG, ROAD.CURVE.MEDIUM, ROAD.HILL.NONE);
-      addCurve(ROAD.LENGTH.MEDIUM, -ROAD.CURVE.HARD, ROAD.HILL.NONE);
-      addStraight(ROAD.LENGTH.MEDIUM);
-      addCurve(ROAD.LENGTH.LONG, ROAD.CURVE.HARD, ROAD.HILL.NONE);
-      addSCurves();
-      addStraight(ROAD.LENGTH.MEDIUM);
-      carCount = 110;
+      addShortSCurves();
+      addCurve(60, ROAD.CURVE.MEDIUM, ROAD.HILL.NONE);
+      addCurve(50, -ROAD.CURVE.HARD, ROAD.HILL.NONE);
+      addStraight(30);
+      addCurve(70, ROAD.CURVE.HARD, ROAD.HILL.NONE);
+      addShortSCurves();
+      addCurve(50, -ROAD.CURVE.MEDIUM, ROAD.HILL.NONE);
+      addStraight(50);
+      carCount = 68;
     } else if (currentTrack === "hills") {
+      // ~1,680 segments (~33-42s rollercoaster hills)
       addStraight(ROAD.LENGTH.SHORT);
-      addLowRollingHills();
-      addHill(ROAD.LENGTH.MEDIUM, ROAD.HILL.HIGH);
+      addLowRollingHills(20, ROAD.HILL.LOW);
+      addHill(45, ROAD.HILL.HIGH);
       addBumps();
-      addHill(ROAD.LENGTH.LONG, -ROAD.HILL.HIGH);
-      addSCurves();
-      addHill(ROAD.LENGTH.MEDIUM, ROAD.HILL.HIGH);
-      addDownhillToEnd(140);
-      carCount = 130;
+      addHill(50, -ROAD.HILL.HIGH);
+      addShortSCurves();
+      addHill(45, 55);
+      addDownhillToEnd(90);
+      carCount = 68;
     } else {
-      // Classic Full Course (v4.final)
+      // Full Course Arcade Sprint (~2,070 segments -> ~35-48s per lap, every classic feature packed in)
       addStraight(ROAD.LENGTH.SHORT);
-      addLowRollingHills();
-      addSCurves();
       addCurve(ROAD.LENGTH.MEDIUM, ROAD.CURVE.MEDIUM, ROAD.HILL.LOW);
+      addLowRollingHills(20, ROAD.HILL.LOW);
+      addCurve(ROAD.LENGTH.MEDIUM, -ROAD.CURVE.HARD, ROAD.HILL.MEDIUM);
       addBumps();
-      addLowRollingHills();
-      addCurve(ROAD.LENGTH.LONG * 2, ROAD.CURVE.MEDIUM, ROAD.HILL.MEDIUM);
-      addStraight();
+      addShortSCurves();
       addHill(ROAD.LENGTH.MEDIUM, ROAD.HILL.HIGH);
-      addSCurves();
-      addCurve(ROAD.LENGTH.LONG, -ROAD.CURVE.MEDIUM, ROAD.HILL.NONE);
-      addHill(ROAD.LENGTH.LONG, ROAD.HILL.HIGH);
       addCurve(ROAD.LENGTH.LONG, ROAD.CURVE.MEDIUM, -ROAD.HILL.LOW);
-      addBumps();
-      addHill(ROAD.LENGTH.LONG, -ROAD.HILL.MEDIUM);
-      addStraight();
-      addSCurves();
-      addDownhillToEnd();
-      carCount = 200;
+      addStraight(ROAD.LENGTH.SHORT);
+      addDownhillToEnd(85);
+      carCount = 88;
     }
 
     resetSprites();
@@ -687,6 +786,7 @@
     }
 
     trackLength = segments.length * segmentLength;
+    buildMinimap();
   }
 
   //=========================================================================
@@ -1039,6 +1139,7 @@
     if (mode === "playing") {
       renderParticles();
       renderSpeedLines(speed / maxSpeed);
+      renderMinimap();
     }
     ctx.restore();
   }
@@ -1073,6 +1174,8 @@
     setHudText("gear", elGear, "1");
     paintRpmLeds(0);
     setHudText("lap", elLap, "0.0s");
+    setHudText("pct", elMmPct, "0%");
+    renderMinimap();
     if (elLastWrap) elLastWrap.classList.add("is-hidden");
     if (elFastWrap) elFastWrap.classList.remove("fastest");
     syncBestDisplay();
