@@ -118,7 +118,7 @@
   // DOM references
   var elSpeed = document.getElementById("speed_value");
   var elGear = document.getElementById("gear_value");
-  var elRpm = document.getElementById("rpm_fill");
+  var elRpmSegs = document.querySelectorAll("#rpm_leds .rpm-seg");
   var elLap = document.getElementById("current_lap_time_value");
   var elLastWrap = document.getElementById("last_lap_time");
   var elLast = document.getElementById("last_lap_time_value");
@@ -229,6 +229,13 @@
     }
   }
 
+  function setDip(id, on) {
+    var btn = document.getElementById(id);
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", String(!!on));
+    btn.textContent = on ? "ON" : "OFF";
+  }
+
   function syncAudioButtons() {
     if (elSfxBtn) {
       elSfxBtn.classList.toggle("is-off", !sfxEnabled);
@@ -238,21 +245,31 @@
       elMusicBtn.classList.toggle("is-off", !musicEnabled);
       elMusicBtn.setAttribute("aria-pressed", String(musicEnabled));
     }
-    var cbSfx = document.getElementById("opt-sfx");
-    var cbMusic = document.getElementById("opt-music");
-    var cbFps = document.getElementById("opt-fps");
-    if (cbSfx) cbSfx.checked = sfxEnabled;
-    if (cbMusic) cbMusic.checked = musicEnabled;
-    if (cbFps) cbFps.checked = showFps;
+    setDip("opt-sfx", sfxEnabled);
+    setDip("opt-music", musicEnabled);
+    setDip("opt-fps", showFps);
     if (elFpsWrap) elFpsWrap.classList.toggle("visible", showFps);
+  }
+
+  function paintRpmLeds(rpm) {
+    if (!elRpmSegs || !elRpmSegs.length) return;
+    var lit = Math.round(Math.max(0, Math.min(1, rpm)) * elRpmSegs.length);
+    for (var i = 0; i < elRpmSegs.length; i++) {
+      var seg = elRpmSegs[i];
+      if (i < lit) {
+        seg.className = i < 6 ? "rpm-seg lit-g" : i < 9 ? "rpm-seg lit-y" : "rpm-seg lit-r";
+      } else {
+        seg.className = "rpm-seg";
+      }
+    }
   }
 
   function syncBestDisplay() {
     var best = getBestLap(currentTrack);
     var label = best !== null ? formatTime(best) : "--.-";
     setHudText("fast", elFast, label);
-    if (elMenuBest) elMenuBest.textContent = best !== null ? formatTime(best) : "No lap yet";
-    if (elMenuTrackName) elMenuTrackName.textContent = TRACK_LABELS[currentTrack] || "Full Course";
+    if (elMenuBest) elMenuBest.textContent = best !== null ? formatTime(best) : "--.-";
+    if (elMenuTrackName) elMenuTrackName.textContent = (TRACK_LABELS[currentTrack] || "Full Course").toUpperCase();
   }
 
   //=========================================================================
@@ -279,6 +296,7 @@
     var targetW = Math.round(targetH * aspect);
     canvas.width = width = targetW;
     canvas.height = height = targetH;
+    ctx.imageSmoothingEnabled = false;
     // Keep OutRun road & car proportions authentic on widescreen while filling the edges seamlessly.
     projHalfW = Math.min(width, height * 1.38) / 2;
     resolution = height / 480;
@@ -808,38 +826,85 @@
     else if (keySlower) speed = Util.accelerate(speed, breaking, dt);
     else speed = Util.accelerate(speed, decel, dt);
 
+    var playerAbsZ = Util.increase(position, playerZ, trackLength);
+    var segCount = segments.length;
+
+    function wrappedDeltaZ(fromZ, toZ) {
+      var d = toZ - fromZ;
+      if (d > trackLength / 2) d -= trackLength;
+      else if (d < -trackLength / 2) d += trackLength;
+      return d;
+    }
+
     var offRoad = playerX < -1 || playerX > 1;
     if (offRoad) {
       if (speed > offRoadLimit) speed = Util.accelerate(speed, offRoadDecel, dt);
       if (speed > maxSpeed * 0.1 && Math.random() < 0.45) spawnDust(speedPercent);
 
-      for (var n = 0; n < playerSegment.sprites.length; n++) {
-        var sprite = playerSegment.sprites[n];
-        var spriteW = sprite.source.w * SPRITES.SCALE;
-        if (Util.overlap(playerX, playerW, sprite.offset + (spriteW / 2) * (sprite.offset > 0 ? 1 : -1), spriteW)) {
-          var sev = Math.min(1, Math.max(0.45, speed / maxSpeed));
-          speed = maxSpeed / 5;
-          position = Util.increase(playerSegment.p1.world.z, -playerZ, trackLength);
-          triggerCrash(sev, playerX > 0 ? -1 : 1);
-          break;
+      // Check current and immediate next segment so roadside trees/billboards feel solid right at the hood.
+      var hitObstacle = false;
+      for (var sk = 0; sk <= 1 && !hitObstacle; sk++) {
+        var obsSeg = segments[(playerSegment.index + sk) % segCount];
+        var obsDz = wrappedDeltaZ(playerAbsZ, obsSeg.p1.world.z);
+        if (obsDz < -110 || obsDz > 210) continue;
+        for (var n = 0; n < obsSeg.sprites.length; n++) {
+          var sprite = obsSeg.sprites[n];
+          var spriteW = sprite.source.w * SPRITES.SCALE;
+          if (Util.overlap(playerX, playerW, sprite.offset + (spriteW / 2) * (sprite.offset > 0 ? 1 : -1), spriteW, 0.92)) {
+            var sev = Math.min(1, Math.max(0.45, speed / maxSpeed));
+            speed = maxSpeed / 5;
+            position = Util.increase(obsSeg.p1.world.z - 220, -playerZ, trackLength);
+            triggerCrash(sev, playerX > 0 ? -1 : 1);
+            hitObstacle = true;
+            break;
+          }
         }
       }
     }
 
-    for (var c = 0; c < playerSegment.cars.length; c++) {
-      var car = playerSegment.cars[c];
-      var carW = car.sprite.w * SPRITES.SCALE;
-      if (speed > car.speed) {
-        if (Util.overlap(playerX, playerW, car.offset, carW, 0.8)) {
-          var rel = Math.min(1, Math.max(0.35, (speed - car.speed) / maxSpeed));
-          speed = car.speed * (car.speed / speed);
-          position = Util.increase(car.z, -playerZ, trackLength);
-          triggerCrash(rel, playerX < car.offset ? -1 : 1);
-          break;
-        } else if (speedPercent > 0.68 && Math.abs(playerX - car.offset) < (playerW + carW) * 0.78 && !passedCarIds.has(car.id)) {
-          passedCarIds.add(car.id);
-          if (passedCarIds.size > 40) passedCarIds.clear();
-          audio.playWhoosh();
+    // Solid 3D car-length collision across neighboring segments (-1..+2) so vehicles have real bumper-to-bumper length.
+    var collidedCar = false;
+    for (var k = -1; k <= 2 && !collidedCar; k++) {
+      var checkSeg = segments[(playerSegment.index + k + segCount) % segCount];
+      for (var c = 0; c < checkSeg.cars.length; c++) {
+        var car = checkSeg.cars[c];
+        var carW = car.sprite.w * SPRITES.SCALE;
+        var carFrontDepth = car.sprite === SPRITES.SEMI ? 520 : car.sprite === SPRITES.TRUCK ? 430 : 360;
+        var carRearDepth = 135;
+        var dz = wrappedDeltaZ(playerAbsZ, car.z);
+
+        if (dz >= -carRearDepth && dz <= carFrontDepth) {
+          if (Util.overlap(playerX, playerW, car.offset, carW, 0.94)) {
+            var pushDir = playerX < car.offset ? -1 : 1;
+            if (dz >= -40 && speed > car.speed * 0.92) {
+              // Rear-ended traffic car: bounce cleanly behind its rear bumper.
+              var rel = Math.min(1, Math.max(0.38, (speed - car.speed) / maxSpeed));
+              speed = Math.min(speed * 0.48, car.speed * 0.82);
+              position = Util.increase(car.z - carFrontDepth - 24, -playerZ, trackLength);
+              triggerCrash(rel, pushDir);
+              collidedCar = true;
+              break;
+            } else if (dz < -40) {
+              // Side-swipe along the car's body: deflect cleanly off its door panel.
+              var minSep = (playerW + carW) * 0.52;
+              playerX = car.offset + pushDir * minSep;
+              speed = Math.max(offRoadLimit * 0.6, speed * 0.84);
+              triggerCrash(0.42, pushDir);
+              collidedCar = true;
+              break;
+            }
+          } else if (
+            dz >= -80 &&
+            dz <= 220 &&
+            speed > car.speed &&
+            speedPercent > 0.68 &&
+            Math.abs(playerX - car.offset) < (playerW + carW) * 0.82 &&
+            !passedCarIds.has(car.id)
+          ) {
+            passedCarIds.add(car.id);
+            if (passedCarIds.size > 40) passedCarIds.clear();
+            audio.playWhoosh();
+          }
         }
       }
     }
@@ -869,8 +934,8 @@
     var eng = audio.update(speed / maxSpeed, keyFaster, keySlower, offRoad, cornerLoad, true);
     var mph = Math.round((speed / maxSpeed) * 180);
     setHudText("speed", elSpeed, String(mph));
-    setHudText("gear", elGear, "G" + eng.gear);
-    if (elRpm) elRpm.style.width = Math.round(eng.rpm * 100) + "%";
+    setHudText("gear", elGear, String(eng.gear));
+    paintRpmLeds(speed > 10 ? eng.rpm : 0);
     setHudText("lap", elLap, formatTime(currentLapTime));
   }
 
@@ -1005,8 +1070,8 @@
     hitNudge = 0;
     keyLeft = keyRight = keyFaster = keySlower = false;
     setHudText("speed", elSpeed, "0");
-    setHudText("gear", elGear, "G1");
-    if (elRpm) elRpm.style.width = "0%";
+    setHudText("gear", elGear, "1");
+    paintRpmLeds(0);
     setHudText("lap", elLap, "0.0s");
     if (elLastWrap) elLastWrap.classList.add("is-hidden");
     if (elFastWrap) elFastWrap.classList.remove("fastest");
@@ -1184,27 +1249,24 @@
     bindRange("opt-fieldOfView", function (v) { fieldOfView = Util.limit(v, 80, 140); });
     bindRange("opt-fogDensity", function (v) { fogDensity = Util.limit(v, 0, 50); });
 
-    var cbSfx = document.getElementById("opt-sfx");
-    if (cbSfx) cbSfx.addEventListener("change", function () {
+    onClick("opt-sfx", function () {
       unlockAudio();
-      sfxEnabled = cbSfx.checked;
+      sfxEnabled = !sfxEnabled;
       writeStorage("jsracer:sfx", sfxEnabled);
       audio.setEnabled(sfxEnabled);
       syncAudioButtons();
     });
 
-    var cbMusic = document.getElementById("opt-music");
-    if (cbMusic) cbMusic.addEventListener("change", function () {
+    onClick("opt-music", function () {
       unlockAudio();
-      musicEnabled = cbMusic.checked;
+      musicEnabled = !musicEnabled;
       writeStorage("jsracer:music", musicEnabled);
       syncAudioButtons();
       syncMusicPlayback();
     });
 
-    var cbFps = document.getElementById("opt-fps");
-    if (cbFps) cbFps.addEventListener("change", function () {
-      showFps = cbFps.checked;
+    onClick("opt-fps", function () {
+      showFps = !showFps;
       writeStorage("jsracer:fps", showFps);
       syncAudioButtons();
     });

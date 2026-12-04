@@ -1,24 +1,38 @@
-/* Open Web Arcade — JavaScript Racer: Arcade Edition Stylesheet
- * Full-viewport layout, translucent OutRun HUD, start menu, settings drawer, and touch controls.
+/* JavaScript Racer — 16-Bit OutRun Arcade Edition Stylesheet
+ * Zero glassmorphism, zero rounded SaaS pills: crisp 0px pixel-bevel arcade cabinets,
+ * checkered racing stripes, segmented LED tachometer, pixel-grid icons, and self-hosted Press Start 2P.
  */
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("fonts/PressStart2P.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
 :root {
-  --bg: #090b12;
-  --surface: rgba(13, 16, 26, 0.82);
-  --surface-strong: rgba(11, 14, 23, 0.94);
-  --border: rgba(255, 255, 255, 0.14);
-  --border-hi: rgba(255, 255, 255, 0.28);
-  --text: #f5f7fc;
-  --muted: #a6b0c4;
-  --accent: #ff4d6d;
-  --accent-2: #ffb703;
-  --good: #38e59a;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --bg: #070a14;
+  --cab: #10172b;
+  --cab-deep: #090d1a;
+  --cab-hi: #25345c;
+  --cab-edge-hi: #4a62a0;
+  --cab-edge-lo: #05070e;
+  --ink: #f7f9ff;
+  --muted: #98a8cc;
+  --red: #e52521;
+  --red-hi: #ff564e;
+  --red-lo: #8d1110;
+  --yellow: #ffe135;
+  --orange: #ff8c1a;
+  --cyan: #48e5ff;
+  --green: #2ce855;
+  --green-lo: #126b26;
+  --pixel: "Press Start 2P", ui-monospace, Menlo, Consolas, monospace;
 }
 
 html, body {
@@ -28,8 +42,10 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
+  color: var(--ink);
+  font-family: var(--pixel);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
@@ -41,7 +57,7 @@ html, body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: #0a0c12;
+  background: var(--bg);
 }
 
 #canvas {
@@ -51,23 +67,51 @@ html, body {
   height: 100%;
   display: block;
   background: #72D7EE;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-/* Impact vignette flash on collision */
+/* Hard pixel impact vignette flash on collision */
 #impact-flash {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 4;
   opacity: 0;
-  background: radial-gradient(ellipse at center, rgba(255, 90, 40, 0) 42%, rgba(255, 58, 36, 0.58) 100%);
-  transition: opacity 90ms ease-out;
+  border: 8px solid #ff3838;
+  background: rgba(229, 37, 33, 0.24);
+  transition: opacity 75ms steps(3);
 }
 #impact-flash.active {
   opacity: 1;
 }
 
-/* Top Floating Arcade HUD */
+/* Shared 16-bit Pixel Cabinet Panel */
+.px-box {
+  background: var(--cab);
+  border: 3px solid #000000;
+  border-radius: 0;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    4px 4px 0 rgba(0, 0, 0, 0.72);
+}
+
+.checker-bar {
+  height: 10px;
+  width: 100%;
+  background-color: #f7f7f7;
+  background-image:
+    linear-gradient(45deg, var(--red) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--red) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--red) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--red) 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+  border-bottom: 3px solid #000000;
+}
+
+/* Top HUD Row */
 #hud {
   position: absolute;
   top: 0;
@@ -80,216 +124,286 @@ html, body {
   gap: 10px;
   padding: 12px 14px;
   pointer-events: none;
-  transition: opacity 200ms ease, transform 200ms ease;
 }
-body.in-menu #hud {
+
+body.in-menu #hud,
+body.in-menu #dash {
   opacity: 0;
-  transform: translateY(-8px);
   pointer-events: none;
 }
 
 .hud-group {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   flex-wrap: wrap;
   pointer-events: auto;
 }
 
-.hud-pill {
+/* Classic OutRun Telemetry Boxes (Top-Left) */
+.hud-box {
   display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  transition: border-color 220ms ease, background-color 220ms ease, transform 180ms ease;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  background: rgba(10, 15, 30, 0.92);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    3px 3px 0 rgba(0, 0, 0, 0.7);
 }
 
 .hud-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-size: 9px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 #000000;
+}
+
+.hud-box.is-best .hud-label {
+  color: var(--cyan);
+}
+
+.hud-box.is-last .hud-label {
+  color: var(--green);
 }
 
 .hud-val {
-  font-family: var(--mono);
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 12px;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
-  color: var(--text);
+  text-shadow: 2px 2px 0 #000000;
 }
 
-.hud-pill.fastest {
-  border-color: rgba(255, 183, 3, 0.72);
-  background: rgba(48, 36, 8, 0.85);
+.hud-box.fastest {
+  background: #2c1e04;
+  box-shadow:
+    inset 2px 2px 0 var(--yellow),
+    inset -2px -2px 0 #6b4800,
+    3px 3px 0 rgba(0, 0, 0, 0.75);
 }
-.hud-pill.fastest .hud-val {
-  color: var(--accent-2);
+.hud-box.fastest .hud-val {
+  color: var(--yellow);
 }
+
 .is-hidden {
   display: none !important;
 }
 
-/* Speedometer + RPM bar */
-.speed-pill {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  padding: 6px 12px 7px;
-  min-width: 112px;
-}
-.speed-row {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-}
-.speed-pill .hud-val {
-  font-size: 20px;
-  line-height: 1;
-}
-.speed-unit {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-.gear-badge {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(255, 77, 109, 0.22);
-  border: 1px solid rgba(255, 77, 109, 0.5);
-  color: #ff8fa3;
-  margin-right: 4px;
-}
-.rpm-track {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-.rpm-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #38e59a 0%, #ffb703 70%, #ff4d6d 100%);
-  transition: width 60ms linear;
-}
-
-/* Icon Buttons in HUD */
+/* Chunky Pixel Utility Buttons (Top-Right) */
 .hud-btn {
   appearance: none;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  border: 3px solid #000000;
+  border-radius: 0;
+  background: var(--cab);
+  color: var(--ink);
   width: 38px;
   height: 38px;
-  border-radius: 10px;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease, color 150ms ease;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    3px 3px 0 rgba(0, 0, 0, 0.72);
 }
 .hud-btn:hover {
-  background: rgba(25, 31, 48, 0.92);
-  border-color: var(--border-hi);
+  background: var(--cab-hi);
 }
 .hud-btn:active {
-  transform: scale(0.94);
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-lo),
+    inset -2px -2px 0 var(--cab-edge-hi),
+    1px 1px 0 rgba(0, 0, 0, 0.72);
 }
 .hud-btn.is-off {
-  color: var(--muted);
-  opacity: 0.72;
+  background: #1a1018;
+  color: #7d6777;
+  box-shadow:
+    inset 2px 2px 0 #3a2334,
+    inset -2px -2px 0 #0a0509,
+    3px 3px 0 rgba(0, 0, 0, 0.72);
 }
 .hud-btn svg {
   width: 18px;
   height: 18px;
   display: block;
+  shape-rendering: crispEdges;
 }
 
-/* Optional FPS Pill */
+/* Bottom-Right OutRun Arcade Dashboard (Speedometer + Gear + 12-Bar LED RPM) */
+#dash {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  min-width: 196px;
+  padding: 10px 12px;
+  background: rgba(10, 15, 30, 0.94);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    4px 4px 0 rgba(0, 0, 0, 0.78);
+  pointer-events: none;
+}
+
+.dash-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gear-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  padding: 4px 6px;
+  background: var(--red);
+  border: 2px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 var(--red-hi),
+    inset -2px -2px 0 var(--red-lo);
+}
+
+.gear-cap {
+  font-size: 6px;
+  color: #ffe3e3;
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+}
+
+#gear_value {
+  font-size: 13px;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 #000000;
+  line-height: 1;
+}
+
+.speed-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+#speed_value {
+  font-size: 22px;
+  line-height: 1;
+  color: var(--yellow);
+  text-shadow: 3px 3px 0 #000000;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-unit {
+  font-size: 8px;
+  color: var(--cyan);
+  letter-spacing: 0.1em;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+/* 12-Segment Pixel LED Tachometer */
+.rpm-leds {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+  padding: 4px;
+  background: #050811;
+  border: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 #1c2645;
+}
+
+.rpm-seg {
+  height: 10px;
+  background: #1b2238;
+  border: 1px solid #000000;
+}
+.rpm-seg.lit-g {
+  background: var(--green);
+  box-shadow: inset 1px 1px 0 #9effaf;
+}
+.rpm-seg.lit-y {
+  background: var(--yellow);
+  box-shadow: inset 1px 1px 0 #fff7b0;
+}
+.rpm-seg.lit-r {
+  background: var(--red-hi);
+  box-shadow: inset 1px 1px 0 #ffb3ae;
+}
+
+/* Optional FPS Counter */
 #fps-wrap {
   position: absolute;
   left: 14px;
   bottom: 14px;
   z-index: 9;
   display: none;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  border: 3px solid #000000;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.7);
 }
 #fps-wrap.visible {
   display: block;
 }
 
-/* Lap / Record / Near-Miss Floating Banner */
+/* Lap / Record Pixel Banner */
 #toast-banner {
   position: absolute;
-  top: 72px;
+  top: 66px;
   left: 50%;
   z-index: 12;
-  transform: translate(-50%, -12px) scale(0.96);
+  transform: translate(-50%, -10px);
   opacity: 0;
   pointer-events: none;
-  padding: 9px 18px;
-  border-radius: 999px;
-  background: var(--surface-strong);
-  border: 1px solid var(--border-hi);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 800;
+  padding: 10px 16px;
+  background: var(--cab);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 var(--cyan),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    4px 4px 0 rgba(0, 0, 0, 0.8);
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 2px 2px 0 #000000;
   white-space: nowrap;
-  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 120ms steps(4), transform 120ms steps(4);
 }
 #toast-banner.show {
   opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+  transform: translate(-50%, 0);
 }
 #toast-banner.is-record {
-  border-color: rgba(255, 183, 3, 0.85);
-  background: linear-gradient(135deg, rgba(66, 46, 8, 0.94), rgba(32, 22, 6, 0.94));
-  color: #ffd166;
-}
-#toast-banner.is-pass {
-  border-color: rgba(56, 229, 154, 0.65);
-  color: #6ff7bc;
-  font-size: 12px;
-  padding: 6px 14px;
+  background: #2e1d00;
+  color: var(--yellow);
+  box-shadow:
+    inset 2px 2px 0 var(--yellow),
+    inset -2px -2px 0 #7a4b00,
+    4px 4px 0 rgba(0, 0, 0, 0.85);
 }
 
-/* Center Overlays (Start Menu & Pause) */
+/* Center Overlays (Start Menu & Pause — crisp scanline scrim, ZERO blur) */
 .overlay {
   position: absolute;
   inset: 0;
   z-index: 20;
   display: grid;
   place-items: center;
-  padding: 18px;
-  background: radial-gradient(ellipse at center, rgba(9, 11, 18, 0.36) 0%, rgba(9, 11, 18, 0.72) 100%);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  padding: 16px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 2px, transparent 2px 4px),
+    rgba(6, 9, 18, 0.56);
   opacity: 1;
-  transition: opacity 220ms ease, visibility 220ms ease;
+  transition: opacity 140ms steps(4), visibility 140ms;
 }
 .overlay.hidden {
   opacity: 0;
@@ -298,131 +412,165 @@ body.in-menu #hud {
 }
 
 .menu-card {
-  width: min(440px, 100%);
-  padding: 26px 24px 22px;
-  border-radius: 18px;
-  background: rgba(12, 15, 25, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  display: grid;
-  gap: 16px;
+  width: min(468px, 100%);
+  background: var(--cab);
+  border: 4px solid #000000;
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 var(--cab-edge-hi),
+    inset -3px -3px 0 var(--cab-edge-lo),
+    8px 8px 0 rgba(0, 0, 0, 0.82);
+  overflow: hidden;
   text-align: center;
 }
 
+.menu-inner {
+  padding: 20px 20px 18px;
+  display: grid;
+  gap: 14px;
+}
+
 .brand-kicker {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-size: 8px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent-2);
+  color: var(--cyan);
+  text-shadow: 2px 2px 0 #000000;
 }
 
 .menu-title {
   margin: 0;
-  font-size: clamp(28px, 5vw, 38px);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
-  background: linear-gradient(180deg, #ffffff 10%, #ffd166 58%, #ff4d6d 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 4px 16px rgba(255, 77, 109, 0.35));
+  font-size: clamp(20px, 4.2vw, 27px);
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: var(--yellow);
+  text-shadow:
+    3px 3px 0 var(--red),
+    5px 5px 0 #000000;
 }
 
 .menu-sub {
-  margin: -6px 0 0;
-  font-size: 13.5px;
+  margin: -4px 0 0;
+  font-size: 9px;
+  line-height: 1.65;
   color: var(--muted);
 }
 
-/* Track Selector Pills */
+/* Sharp Pixel Track Selector */
 .track-picker {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .track-btn {
   appearance: none;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
+  border: 3px solid #000000;
+  border-radius: 0;
+  background: var(--cab-deep);
   color: var(--muted);
-  padding: 9px 6px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 10px 8px;
+  font-family: var(--pixel);
+  font-size: 9px;
+  line-height: 1.2;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  box-shadow:
+    inset 2px 2px 0 #233056,
+    inset -2px -2px 0 #04060c,
+    3px 3px 0 rgba(0, 0, 0, 0.65);
 }
 .track-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text);
+  background: var(--cab-hi);
+  color: var(--ink);
 }
 .track-btn.active {
-  background: rgba(255, 77, 109, 0.2);
-  border-color: rgba(255, 77, 109, 0.72);
-  color: #ffffff;
+  background: #173a5e;
+  color: var(--yellow);
+  box-shadow:
+    inset 2px 2px 0 var(--cyan),
+    inset -2px -2px 0 #0a1b2e,
+    3px 3px 0 rgba(0, 0, 0, 0.72);
+  text-shadow: 2px 2px 0 #000000;
 }
 
+/* Best Lap Arcade Plaque */
 .menu-best {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 12.5px;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--cab-deep);
+  border: 3px solid #000000;
+  box-shadow: inset 2px 2px 0 #1f2b4d;
+  font-size: 8.5px;
   color: var(--muted);
+  text-transform: uppercase;
 }
 .menu-best strong {
-  font-family: var(--mono);
-  font-size: 14px;
-  color: var(--accent-2);
+  font-size: 10px;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 #000000;
 }
 
+/* Chunky 3D Bevel Pixel Arcade Buttons */
 .btn-primary {
   appearance: none;
-  border: 0;
-  border-radius: 12px;
-  padding: 14px 20px;
-  font-size: 15px;
-  font-weight: 800;
+  border: 3px solid #000000;
+  border-radius: 0;
+  padding: 14px 16px;
+  font-family: var(--pixel);
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  color: #ffffff;
-  background: linear-gradient(135deg, #ff4d6d 0%, #ff7b29 100%);
-  box-shadow: 0 10px 26px rgba(255, 77, 109, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  transition: transform 120ms ease, filter 150ms ease;
+  color: var(--yellow);
+  background: var(--red);
+  text-shadow: 2px 2px 0 #000000;
+  box-shadow:
+    inset 3px 3px 0 var(--red-hi),
+    inset -3px -3px 0 var(--red-lo),
+    4px 4px 0 #000000;
 }
 .btn-primary:hover {
-  filter: brightness(1.08);
+  background: #f5342f;
 }
 .btn-primary:active {
-  transform: scale(0.97);
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 3px 3px 0 var(--red-lo),
+    inset -3px -3px 0 var(--red-hi),
+    2px 2px 0 #000000;
 }
 
 .btn-secondary {
   appearance: none;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 700;
+  border: 3px solid #000000;
+  border-radius: 0;
+  padding: 11px 12px;
+  font-family: var(--pixel);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
-  transition: background-color 150ms ease, border-color 150ms ease;
+  color: var(--ink);
+  background: var(--cab-hi);
+  text-shadow: 2px 2px 0 #000000;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    3px 3px 0 #000000;
 }
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: var(--border-hi);
+  background: #304476;
+}
+.btn-secondary:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-lo),
+    inset -2px -2px 0 var(--cab-edge-hi),
+    1px 1px 0 #000000;
 }
 
 .btn-row {
@@ -435,36 +583,38 @@ body.in-menu #hud {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 14px;
-  font-size: 11.5px;
+  gap: 8px 12px;
+  font-size: 8px;
+  line-height: 1.8;
   color: var(--muted);
 }
 .controls-hint kbd {
   display: inline-block;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--text);
-  margin-right: 3px;
+  padding: 3px 5px;
+  background: var(--cab-deep);
+  border: 2px solid #000000;
+  box-shadow: inset 1px 1px 0 var(--cab-edge-hi);
+  font-family: var(--pixel);
+  font-size: 7.5px;
+  color: var(--ink);
+  margin-right: 4px;
 }
 
 .credit-line {
-  font-size: 11px;
-  color: rgba(166, 176, 196, 0.72);
+  font-size: 7.5px;
+  line-height: 1.6;
+  color: #7d8fb8;
 }
 
-/* Slide-Out Settings Drawer */
+/* Slide-Out Arcade DIP-Switch Settings Panel */
 #drawer-backdrop {
   position: absolute;
   inset: 0;
   z-index: 28;
-  background: rgba(5, 7, 12, 0.54);
+  background: rgba(4, 6, 12, 0.62);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 200ms ease, visibility 200ms ease;
+  transition: opacity 120ms steps(4), visibility 120ms;
 }
 #drawer-backdrop.open {
   opacity: 1;
@@ -477,16 +627,16 @@ body.in-menu #hud {
   right: 0;
   bottom: 0;
   z-index: 30;
-  width: min(330px, 90vw);
-  background: var(--surface-strong);
-  border-left: 1px solid var(--border);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.65);
+  width: min(350px, 92vw);
+  background: var(--cab);
+  border-left: 4px solid #000000;
+  box-shadow:
+    inset 3px 0 0 var(--cab-edge-hi),
+    -8px 0 0 rgba(0, 0, 0, 0.72);
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 160ms steps(6);
 }
 #settings-drawer.open {
   transform: translateX(0);
@@ -496,22 +646,24 @@ body.in-menu #hud {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  background: var(--cab-deep);
+  border-bottom: 3px solid #000000;
 }
 .drawer-head h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 #000000;
 }
 
 .drawer-body {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 18px 22px;
+  padding: 14px 16px 20px;
   display: grid;
   gap: 14px;
   align-content: start;
@@ -519,71 +671,134 @@ body.in-menu #hud {
 
 .field {
   display: grid;
-  gap: 6px;
+  gap: 7px;
 }
 .field-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 8.5px;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 1px 1px 0 #000000;
 }
 .field-val {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--accent-2);
+  font-size: 9px;
+  color: var(--yellow);
 }
 
+/* Custom Pixel Dropdowns */
 .field select {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text);
-  font: 600 13px/1.2 var(--sans);
+  padding: 9px 28px 9px 10px;
+  border-radius: 0;
+  border: 3px solid #000000;
+  background-color: var(--cab-deep);
+  background-image: linear-gradient(45deg, transparent 50%, var(--yellow) 50%), linear-gradient(135deg, var(--yellow) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: var(--pixel);
+  font-size: 9px;
   cursor: pointer;
+  box-shadow: inset 2px 2px 0 #223059;
 }
 .field select option {
-  background: #101421;
-  color: #f5f7fc;
+  background: #090d1a;
+  color: #f7f9ff;
 }
 
+/* Custom Chunky 16-Bit Pixel Sliders */
 .field input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
-  accent-color: var(--accent);
+  height: 16px;
+  background: var(--cab-deep);
+  border: 3px solid #000000;
+  box-shadow: inset 2px 2px 0 #04060d;
   cursor: pointer;
   margin: 0;
 }
+.field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 20px;
+  border-radius: 0;
+  background: var(--yellow);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 #fff7b0,
+    inset -2px -2px 0 #b88b00;
+  cursor: pointer;
+}
+.field input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--yellow);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 #fff7b0,
+    inset -2px -2px 0 #b88b00;
+  cursor: pointer;
+}
 
-.toggle-row {
+/* Retro Arcade ON / OFF DIP Switches */
+.dip-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--cab-deep);
+  border: 3px solid #000000;
+  box-shadow: inset 2px 2px 0 #1f2b4d;
+  font-size: 8.5px;
+  text-transform: uppercase;
+  color: var(--ink);
 }
-.toggle-row input {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--accent);
+
+.dip-btn {
+  appearance: none;
+  border: 3px solid #000000;
+  border-radius: 0;
+  min-width: 58px;
+  padding: 6px 8px;
+  font-family: var(--pixel);
+  font-size: 8.5px;
   cursor: pointer;
+  text-shadow: 1px 1px 0 #000000;
+}
+.dip-btn[aria-pressed="true"] {
+  background: var(--green);
+  color: #051c0a;
+  text-shadow: none;
+  box-shadow:
+    inset 2px 2px 0 #9effaf,
+    inset -2px -2px 0 var(--green-lo);
+}
+.dip-btn[aria-pressed="false"] {
+  background: #4b151a;
+  color: #ff9c9c;
+  box-shadow:
+    inset 2px 2px 0 #7a232b,
+    inset -2px -2px 0 #26080b;
 }
 
 .drawer-foot {
-  padding: 12px 18px;
-  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  background: var(--cab-deep);
+  border-top: 3px solid #000000;
   display: grid;
   gap: 8px;
 }
 
-/* Mobile Touch Controls */
+/* Mobile Pixel Arcade Touch Controls */
 #touch-controls {
   position: absolute;
   left: 0;
@@ -593,47 +808,52 @@ body.in-menu #hud {
   display: none;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
   pointer-events: none;
 }
 body.touch-ui:not(.in-menu) #touch-controls {
   display: flex;
 }
+body.touch-ui:not(.in-menu) #dash {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
 .touch-pad {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   pointer-events: auto;
 }
 .touch-btn {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(12, 15, 25, 0.62);
-  color: #ffffff;
-  min-width: 62px;
-  height: 62px;
-  padding: 0 14px;
-  border-radius: 16px;
-  font-family: var(--mono);
-  font-size: 16px;
-  font-weight: 800;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 3px solid #000000;
+  border-radius: 0;
+  background: rgba(16, 23, 43, 0.88);
+  color: var(--ink);
+  min-width: 60px;
+  height: 60px;
+  padding: 0 12px;
+  font-family: var(--pixel);
+  font-size: 13px;
+  text-shadow: 2px 2px 0 #000000;
   display: inline-grid;
   place-items: center;
   touch-action: none;
-  transition: transform 80ms ease, background-color 80ms ease;
+  box-shadow:
+    inset 2px 2px 0 var(--cab-edge-hi),
+    inset -2px -2px 0 var(--cab-edge-lo),
+    3px 3px 0 #000000;
 }
 .touch-btn.is-gas {
-  background: rgba(255, 77, 109, 0.42);
-  border-color: rgba(255, 77, 109, 0.8);
-  min-width: 78px;
+  background: var(--red);
+  color: var(--yellow);
+  min-width: 76px;
+  box-shadow:
+    inset 2px 2px 0 var(--red-hi),
+    inset -2px -2px 0 var(--red-lo),
+    3px 3px 0 #000000;
 }
 .touch-btn.pressed {
-  transform: scale(0.93);
-  background: rgba(255, 255, 255, 0.28);
-}
-.touch-btn.is-gas.pressed {
-  background: rgba(255, 77, 109, 0.78);
+  transform: translate(2px, 2px);
 }
 
 @media (max-width: 640px) {
@@ -641,24 +861,27 @@ body.touch-ui:not(.in-menu) #touch-controls {
     padding: 8px 10px;
     gap: 6px;
   }
-  .hud-pill {
-    padding: 5px 9px;
-    gap: 5px;
+  .hud-box {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .hud-label {
+    font-size: 7.5px;
   }
   .hud-val {
-    font-size: 14px;
-  }
-  .speed-pill {
-    min-width: 92px;
-  }
-  .speed-pill .hud-val {
-    font-size: 17px;
+    font-size: 10px;
   }
   .hud-btn {
     width: 34px;
     height: 34px;
   }
-  .track-picker {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  #dash {
+    min-width: 164px;
+    padding: 8px 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+  #speed_value {
+    font-size: 18px;
   }
 }
